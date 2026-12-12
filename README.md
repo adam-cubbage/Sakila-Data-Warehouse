@@ -8,7 +8,6 @@ Graduate-level academic project for MIS541: Data Warehousing in Enterprise Envir
 ## Academic report and evidence
 
 - [Complete academic report (Markdown)](docs/Academic_Report.md)
-- [Technical review and validation plan](docs/technical_review.md)
 - [Original SQL listing (historical, not executable)](sql/original_appendix_d.sql.txt)
 - [Execution evidence](results/execution_evidence/)
 
