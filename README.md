@@ -1,6 +1,6 @@
 # Sakila Data Warehouse Architecture
 
-> Draft portfolio README v0.2 — prepared from the January 2025 academic report. Not yet approved for publication. Original source files, reproducibility and rights review pending.
+> Graduate-level academic portfolio project completed in 2025. This repository preserves the original project documentation, SQL implementation, architecture diagrams, and historical execution evidence.
 
 ## Overview
 Graduate-level academic project for MIS541: Data Warehousing in Enterprise Environments at Colorado State University Global. The project transforms a relational film-rental transaction database into a dimensional warehouse designed to support business intelligence and revenue analysis.
