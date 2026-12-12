@@ -1,0 +1,269 @@
+-- HISTORICAL TRANSCRIPTION ONLY. DO NOT EXECUTE.
+-- Extracted from PDF pages 26–31. Original logic retained, PDF line wrapping may remain.
+
+--- Create Sakila_Star_Schema within database 24WB-MIS541_P-M_Sakila
+--- SCHEMA: Sakila_Star_Schema
+-- Drop schema if it already exists
+DROP SCHEMA IF EXISTS "Sakila_Star_Schema" CASCADE;
+-- Create schema
+CREATE SCHEMA IF NOT EXISTS "Sakila_Star_Schema"
+AUTHORIZATION postgres;
+---
+--- Set configuration parameters
+---
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SET check_function_bodies = false;
+SET client_min_messages = warning;
+SET default_tablespace = '';
+SET default_with_oids = false;
+SET search_path TO Sakila_Star_Schema;
+---
+--- Drop existing tables if they exist
+---
+DROP TABLE IF EXISTS Sakila_Star_Schema."StoreDIM";
+DROP TABLE IF EXISTS Sakila_Star_Schema."StaffDIM";
+DROP TABLE IF EXISTS Sakila_Star_Schema."CustomerDIM";
+DROP TABLE IF EXISTS Sakila_Star_Schema."FilmDIM";
+DROP TABLE IF EXISTS Sakila_Star_Schema."DateDIM";
+DROP TABLE IF EXISTS Sakila_Star_Schema."RentalFACT";
+---
+--- Create Dimension and Fact Tables
+---
+-- StoreDIM Table
+CREATE TABLE "Sakila_Star_Schema"."StoreDIM" (
+  "StoreID" INTEGER PRIMARY KEY,
+  "Manager" INTEGER NOT NULL,
+  "Address" VARCHAR(255) NOT NULL,
+  "City" VARCHAR(50) NOT NULL,
+  "PostalCode" VARCHAR(10),
+  "Country" VARCHAR(50) NOT NULL
+);
+-- StaffDIM Table
+CREATE TABLE "Sakila_Star_Schema"."StaffDIM" (
+  "StaffID" INTEGER PRIMARY KEY,
+  "LastName" VARCHAR(45) NOT NULL,
+  "FirstName" VARCHAR(45) NOT NULL
+);
+-- CustomerDIM Table
+CREATE TABLE "Sakila_Star_Schema"."CustomerDIM" (
+  "CustomerID" INTEGER PRIMARY KEY,
+  "FirstName" VARCHAR(45) NOT NULL,
+  "LastName" VARCHAR(45) NOT NULL,
+  "Address" VARCHAR(255) NOT NULL,
+  "City" VARCHAR(50) NOT NULL,
+  "PostalCode" VARCHAR(10),
+  "Country" VARCHAR(50) NOT NULL,
+  "Active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "CreateDate" DATE DEFAULT CURRENT_DATE NOT NULL
+);
+-- FilmDIM Table
+CREATE TABLE "Sakila_Star_Schema"."FilmDIM" (
+  "FilmID" INTEGER PRIMARY KEY,
+  "Title" VARCHAR(255) NOT NULL,
+  "Description" TEXT,
+  "ReleaseYear" INTEGER,
+  "Language" VARCHAR(50),
+  "Category" VARCHAR(50)
+);
+-- DateDIM Table
+CREATE TABLE "Sakila_Star_Schema"."DateDIM" (
+  "DateID" SERIAL PRIMARY KEY,
+  "Year" INTEGER NOT NULL,
+  "Month" INTEGER NOT NULL,
+  "Day" INTEGER NOT NULL,
+  "Hour" INTEGER NOT NULL
+);
+-- RentalFACT Table
+CREATE TABLE "Sakila_Star_Schema"."RentalFACT" (
+  "RentalFactID" SERIAL PRIMARY KEY, -- Surrogate Key
+  "RentalID" INTEGER NOT NULL,
+  "StoreID" INTEGER NOT NULL,
+  "StaffID" INTEGER NOT NULL,
+  "CustomerID" INTEGER NOT NULL,
+  "FilmID" INTEGER NOT NULL,
+  "DateID" INTEGER NOT NULL,
+  "PaymentAmount" NUMERIC(10, 2) NOT NULL,
+  FOREIGN KEY ("StoreID") REFERENCES "Sakila_Star_Schema"."StoreDIM" 
+("StoreID") ON DELETE RESTRICT ON UPDATE CASCADE,
+  FOREIGN KEY ("StaffID") REFERENCES "Sakila_Star_Schema"."StaffDIM" 
+("StaffID") ON DELETE RESTRICT ON UPDATE CASCADE,
+  FOREIGN KEY ("CustomerID") REFERENCES "Sakila_Star_Schema"."CustomerDIM" 
+("CustomerID") ON DELETE RESTRICT ON UPDATE CASCADE,
+  FOREIGN KEY ("FilmID") REFERENCES "Sakila_Star_Schema"."FilmDIM" ("FilmID") 
+ON DELETE RESTRICT ON UPDATE CASCADE,
+  FOREIGN KEY ("DateID") REFERENCES "Sakila_Star_Schema"."DateDIM" ("DateID") 
+ON DELETE RESTRICT ON UPDATE CASCADE
+);
+---
+--- Confirm schema creation
+---
+SELECT table_schema, table_name
+FROM information_schema.tables
+WHERE table_schema = 'Sakila_Star_Schema';
+---
+--- Confirm table creation
+---
+-- View all rows from StoreDIM
+SELECT * FROM "Sakila_Star_Schema"."StoreDIM";
+-- View all rows from StaffDIM
+SELECT * FROM "Sakila_Star_Schema"."StaffDIM";
+-- View all rows from CustomerDIM
+SELECT * FROM "Sakila_Star_Schema"."CustomerDIM";
+-- View all rows from FilmDIM
+SELECT * FROM "Sakila_Star_Schema"."FilmDIM";
+-- View all rows from DateDIM
+SELECT * FROM "Sakila_Star_Schema"."DateDIM";
+-- View all rows from RentalFACT
+SELECT * FROM "Sakila_Star_Schema"."RentalFACT";
+----------------------------------------------------
+----------------------------------------------------
+----------------------------------------------------
+-- Set the search path to the source schema (public)
+SET search_path TO public;
+-- Populate StoreDIM
+INSERT INTO "Sakila_Star_Schema"."StoreDIM" ("StoreID", "Manager", "Address", 
+"City", "PostalCode", "Country")
+SELECT 
+    s.store_id AS "StoreID",
+    s.manager_staff_id AS "Manager",
+    a.address AS "Address",
+    c.city AS "City",
+    a.postal_code AS "PostalCode",
+    co.country AS "Country"
+FROM 
+    store s
+JOIN 
+    address a ON s.address_id = a.address_id
+JOIN 
+    city c ON a.city_id = c.city_id
+JOIN 
+    country co ON c.country_id = co.country_id;
+-- Populate StaffDIM
+INSERT INTO "Sakila_Star_Schema"."StaffDIM" ("StaffID", "LastName", 
+"FirstName")
+SELECT 
+    staff_id AS "StaffID",
+    last_name AS "LastName",
+    first_name AS "FirstName"
+FROM 
+    staff;
+-- Populate CustomerDIM
+INSERT INTO "Sakila_Star_Schema"."CustomerDIM" ("CustomerID", "FirstName", 
+"LastName", "Address", "City", "PostalCode", "Country", "Active", 
+"CreateDate")
+SELECT 
+    c.customer_id AS "CustomerID",
+    c.first_name AS "FirstName",
+    c.last_name AS "LastName",
+    a.address AS "Address",
+    ci.city AS "City",
+    a.postal_code AS "PostalCode",
+    co.country AS "Country",
+    c.activebool AS "Active",
+    c.create_date AS "CreateDate"
+FROM 
+    customer c
+JOIN 
+    address a ON c.address_id = a.address_id
+JOIN 
+    city ci ON a.city_id = ci.city_id
+JOIN 
+    country co ON ci.country_id = co.country_id;
+-- Populate FilmDIM
+INSERT INTO "Sakila_Star_Schema"."FilmDIM" ("FilmID", "Title", "Description", 
+"ReleaseYear", "Language", "Category")
+SELECT 
+    f.film_id AS "FilmID",
+    f.title AS "Title",
+    f.description AS "Description",
+    f.release_year AS "ReleaseYear",
+    l.name AS "Language",
+    cat.name AS "Category"
+FROM 
+    film f
+JOIN 
+    language l ON f.language_id = l.language_id
+LEFT JOIN 
+    film_category fc ON f.film_id = fc.film_id
+LEFT JOIN 
+    category cat ON fc.category_id = cat.category_id;
+-- Populate DateDIM
+INSERT INTO "Sakila_Star_Schema"."DateDIM" ("Year", "Month", "Day", "Hour")
+SELECT DISTINCT 
+    EXTRACT(YEAR FROM r.rental_date) AS "Year",
+    EXTRACT(MONTH FROM r.rental_date) AS "Month",
+    EXTRACT(DAY FROM r.rental_date) AS "Day",
+    EXTRACT(HOUR FROM r.rental_date) AS "Hour"
+FROM 
+    rental r
+WHERE 
+    r.rental_date IS NOT NULL;
+-- Populate RentalFACT with surrogate key
+INSERT INTO "Sakila_Star_Schema"."RentalFACT" ("RentalID", "StoreID", 
+"StaffID", "CustomerID", "FilmID", "DateID", "PaymentAmount")
+SELECT DISTINCT
+    r.rental_id AS "RentalID",
+    i.store_id AS "StoreID",
+    r.staff_id AS "StaffID",
+    r.customer_id AS "CustomerID",
+    i.film_id AS "FilmID",
+    (SELECT "DateID" FROM "Sakila_Star_Schema"."DateDIM" 
+        WHERE "Year" = EXTRACT(YEAR FROM r.rental_date)
+          AND "Month" = EXTRACT(MONTH FROM r.rental_date)
+          AND "Day" = EXTRACT(DAY FROM r.rental_date)
+          AND "Hour" = EXTRACT(HOUR FROM r.rental_date)) AS "DateID",
+    COALESCE(p.amount, 0) AS "PaymentAmount"
+FROM 
+    rental r
+JOIN 
+    inventory i ON r.inventory_id = i.inventory_id
+LEFT JOIN 
+    payment p ON r.rental_id = p.rental_id
+EXCEPT
+SELECT 
+    "RentalID", "StoreID", "StaffID", "CustomerID", "FilmID", "DateID", 
+"PaymentAmount"
+FROM 
+    "Sakila_Star_Schema"."RentalFACT";
+---
+-- Verify the data
+---
+-- Check StoreDIM
+SELECT * FROM "Sakila_Star_Schema"."StoreDIM";
+-- Check StaffDIM
+SELECT * FROM "Sakila_Star_Schema"."StaffDIM";
+-- Check CustomerDIM
+SELECT * FROM "Sakila_Star_Schema"."CustomerDIM";
+-- Check FilmDIM
+SELECT * FROM "Sakila_Star_Schema"."FilmDIM";
+-- Check DateDIM
+SELECT * FROM "Sakila_Star_Schema"."DateDIM";
+-- Check RentalFACT
+SELECT * FROM "Sakila_Star_Schema"."RentalFACT";
+Display the first 10 rows of CustomerDIM
+SELECT *
+FROM "Sakila_Star_Schema"."CustomerDIM"
+LIMIT 10;
+Display the first 10 rows of DateDIM
+SELECT *
+FROM "Sakila_Star_Schema"."DateDIM"
+LIMIT 10;
+Display the first 10 rows of FilmDIM
+SELECT *
+FROM "Sakila_Star_Schema"."FilmDIM"
+LIMIT 10;
+Display the first 10 rows of StaffDIM
+SELECT *
+FROM "Sakila_Star_Schema"."StaffDIM"
+LIMIT 10;
+Display the first 10 rows of StoreDIM
+SELECT *
+FROM "Sakila_Star_Schema"."StoreDIM"
+LIMIT 10;
+Display the first 10 rows of RentalFACT
+SELECT *
+FROM "Sakila_Star_Schema"."RentalFACT"
+LIMIT 10;
